@@ -1,4 +1,4 @@
-importScripts('key.js');
+if (typeof importScripts === 'function') importScripts('key.js');   // Chrome service worker; Firefox loads key.js through background.scripts
 
 const SCRIPT_IDS = ['pllint-main', 'pllint-relay'];
 let token = null;

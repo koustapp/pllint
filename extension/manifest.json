@@ -21,7 +21,16 @@
     "http://127.0.0.1/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": ["key.js", "background.js"]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "pllint@koust.net",
+      "data_collection_permissions": {
+        "required": ["websiteContent", "authenticationInfo"]
+      }
+    }
   },
   "options_page": "options.html",
   "action": {

@@ -29,7 +29,7 @@ test('no internal address or name in the repository (file names included; skippe
   }
 });
 
-const CREDIT_FILES = ['README.md', 'package.json', 'LICENSE', 'PRIVACY.md', path.join('store', 'listing.md')];
+const CREDIT_FILES = ['README.md', 'package.json', 'LICENSE', 'PRIVACY.md', path.join('store', 'listing.md'), path.join('extension', 'manifest.json')];
 test('the brand name "Koust" only appears in the credit files', () => {
   for (const f of ALL.filter(f => !f.endsWith('repo.test.js'))) {
     const rel = path.relative(ROOT, f);
@@ -65,8 +65,10 @@ test('manifest: MV3, no permanent host permission, no resource exposed to sites'
   }
 });
 
-test('manifest: referenced files exist', () => {
+test('manifest: referenced files exist (and Firefox\'s background.scripts matches the service worker)', () => {
   const m = JSON.parse(read('manifest.json'));
+  assert.deepStrictEqual(m.background.scripts, ['key.js', m.background.service_worker]);
+  assert.ok(/@/.test(m.browser_specific_settings.gecko.id) && m.browser_specific_settings.gecko.data_collection_permissions.required.length > 0);
   for (const f of [m.background.service_worker, m.options_page, m.action.default_popup]) assert.ok(fs.existsSync(path.join(EXT, f)), f);
 });
 
