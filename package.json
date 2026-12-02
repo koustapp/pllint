@@ -1,0 +1,29 @@
+{
+  "name": "pllint",
+  "version": "0.15.0",
+  "private": true,
+  "author": "Koust",
+  "license": "MIT",
+  "bin": {
+    "pllint": "cli/lint.js"
+  },
+  "files": [
+    "cli",
+    "extension",
+    "sql",
+    "assets"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "lint": "node cli/lint.js",
+    "pack": "cd extension && zip -ry ../pllint-extension.zip . -x '.*'"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/koustapp/pllint.git"
+  },
+  "homepage": "https://github.com/koustapp/pllint#readme",
+  "bugs": {
+    "url": "https://github.com/koustapp/pllint/issues"
+  }
+}

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PLLint: options</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, sans-serif; max-width: 860px; margin: 2em auto; padding: 0 1em; color: #222; }
+  h2 { margin-top: 1.6em; border-bottom: 1px solid #ddd; padding-bottom: .3em; }
+  h3 { margin: 1.4em 0 .3em; font-size: 1em; color: #555; text-transform: uppercase; letter-spacing: .04em; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 6px 8px; border-bottom: 1px solid #eee; vertical-align: top; }
+  td.name small { display: block; color: #666; }
+  td.name code { color: #999; font-size: 11px; }
+  select { width: 100%; padding: 4px; }
+  td.level { width: 270px; }
+  select.modified { background: #fff6d6; }
+  input[type=text], input[type=password], textarea { width: 100%; box-sizing: border-box; padding: 5px; }
+  .row { margin: .6em 0; }
+  button { padding: 6px 14px; cursor: pointer; }
+  #status, #keyStatus, #shareStatus { color: #2a7; margin-left: .6em; }
+  #shareStatus.error { color: #c22; }
+  #keyStatus.error { color: #c22; }
+  .hint { color: #666; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>PLLint: options</h1>
+
+  <h2>PLLint key</h2>
+  <div class="row">
+    <label>Paste your key (it starts with <code>pll1.</code>)<br>
+      <input type="password" id="key" autocomplete="off" spellcheck="false"></label>
+    <div class="hint">The key is shown at the end of the installation (see the README) or given by your administrator.
+      It is a secret: do not share it.</div>
+  </div>
+  <div class="row" id="serverBlock" hidden>
+    <label>Address of your APEX<br>
+      <input type="text" id="server" autocomplete="off" spellcheck="false"
+             placeholder="https://my-server.example.com/ords/r/..."></label>
+    <div class="hint">Your key does not contain the server address. Open <b>any page of your APEX</b>
+      (the builder, an application...) and paste its address from the browser's address bar:
+      PLLint deduces the address of your REST services from it.
+      <span id="aliasHint"></span></div>
+  </div>
+  <div class="row" id="instance" hidden>
+    Server: <b id="instanceUrl"></b><br>
+    <span class="hint">The extension will send your handlers' code <b>only to this server</b>, and is only active on this site.
+      Check that this is really your APEX address.</span>
+  </div>
+  <button id="saveKey">Save key</button>
+  <button id="test">Test connection</button>
+  <span id="keyStatus"></span>
+
+  <h2>Suggestions</h2>
+  <div class="row">
+    <label><input type="checkbox" id="suggestWhileTyping"> Suggestions while typing: make the list open by itself if APEX's editor does not, and propose the names of my tables right after FROM, JOIN, INSERT INTO, UPDATE</label>
+  </div>
+  <div class="hint">In the SQL and PL/SQL editors only (never in strings or comments, never in JavaScript, CSS or HTML editors). If APEX's editor
+    does not open its list by itself, Monaco's "quick suggestions" are turned on (switching this off puts them back as APEX had them).
+    The names of your tables and views come from your server (<code>install.sql</code> installs that part) and are offered only right after the space typed after
+    FROM, JOIN, INSERT INTO, MERGE INTO or UPDATE; Ctrl+Space and typed words are left to APEX's own list.</div>
+
+  <h2>Blocking the buttons that save or run the code</h2>
+  <div class="row">
+    <label><input type="checkbox" id="blockingEnabled"> Block the button while the code still has an error (red): "Apply Changes" (REST handlers), "Run" (SQL Commands), "Save and Compile" (Object Browser), "Run Page" and the "OK" of a code dialog (Page Designer)</label>
+  </div>
+  <div class="row">
+    <label>Additional button labels to watch (one per line)<br>
+      <textarea id="labels" rows="3" placeholder="e.g.: Save"></textarea></label>
+    <div class="hint">Useful if your button is not recognized. Shift + click always forces the save.</div>
+  </div>
+
+  <h2>Rules</h2>
+  <div class="hint">For each rule: disable it, or change its severity.
+    Only rules set to <b>Error (red)</b> block the buttons. Changes apply immediately to open pages.</div>
+  <div id="rules"></div>
+  <div class="row"><button id="reset">Reset all rules to default</button><span id="status"></span></div>
+
+  <h2>Share your settings</h2>
+  <div class="hint">Save your rules and blocking settings in a file, so the whole team (and the command-line linter, with
+    <code>--config</code>) uses the same ones.</div>
+  <div class="row">
+    <button id="export">Export settings</button>
+    <button id="importBtn">Import settings…</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+    <span id="shareStatus"></span>
+  </div>
+
+  <script src="key.js"></script>
+  <script src="rules.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

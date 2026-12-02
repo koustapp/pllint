@@ -1,0 +1,4 @@
+node_modules/
+*.zip
+.forbidden
+.DS_Store

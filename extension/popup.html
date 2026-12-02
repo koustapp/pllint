@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PLLint</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, sans-serif; width: 340px; margin: 0; padding: 14px; color: #222; font-size: 13px; }
+  h1 { font-size: 15px; margin: 0 0 8px; }
+  .row { margin: 10px 0; }
+  input[type=password], input[type=text] { width: 100%; box-sizing: border-box; padding: 6px; }
+  button { padding: 6px 12px; cursor: pointer; margin-right: 6px; }
+  #message { margin-top: 10px; min-height: 1.2em; }
+  #message.ok { color: #1a7f37; } #message.error { color: #c22; }
+  .hint { color: #666; font-size: 12px; }
+  a { color: #06c; cursor: pointer; }
+</style>
+</head>
+<body>
+  <h1>PLLint</h1>
+  <div id="site" class="hint"></div>
+
+  <div id="connect" class="row" hidden>
+    <label>Paste your PLLint key<br><input type="password" id="key" autocomplete="off" spellcheck="false"></label>
+    <div id="addressRow" class="row" hidden>
+      <label>Address of one of your REST services<br>
+        <input type="text" id="address" autocomplete="off" spellcheck="false"
+               placeholder="https://my-server.example.com/ords/my_alias/..."></label>
+      <div class="hint">PLLint could not work out your REST address from this page. Paste any REST address you use:
+        what matters is the part up to your alias (the "rest" of /ords/rest/...).</div>
+    </div>
+    <div class="row"><button id="connectBtn">Connect to this site</button></div>
+    <div class="hint">PLLint takes the server address from this page: you only paste the key.</div>
+  </div>
+
+  <div id="ready" class="row" hidden>
+    <button id="testBtn">Test connection</button>
+    <button id="reloadBtn" hidden>Reload this page</button>
+    <div class="hint" style="margin-top:8px"><a id="changeKey">Use another key</a> · <a id="optionsLink">Options (rules, blocking)</a></div>
+  </div>
+
+  <div id="message"></div>
+  <script src="key.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
