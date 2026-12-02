@@ -8,7 +8,7 @@ node --test --test-reporter=spec     # one line per test
 ## Layout
 
 ```
-extension/   the Chrome / Edge extension (load this folder unpacked)
+extension/   the Chrome / Edge / Firefox extension (load this folder unpacked)
   rules.js     the rules, pure code (tested)         key.js        key format, address discovery
   page.js      Monaco wiring                         background.js service worker      content.js  relay
   options.*    options page                          popup.*       toolbar popup

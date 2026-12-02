@@ -2,7 +2,7 @@
 
 <p align="center"><img src="assets/logo.png" alt="PLLint logo" width="140"></p>
 
-A Chrome / Edge extension for **Oracle APEX**. It checks the PL/SQL code in the builder's code editor
+A Chrome / Edge / Firefox extension for **Oracle APEX**. It checks the PL/SQL code in the builder's code editor
 (REST / ORDS handlers) in real time and flags problems **before** you have to test the API.
 
 - **Real Oracle errors** (unknown identifier, syntax...): the code is sent to *your own server*,
@@ -33,7 +33,7 @@ A Chrome / Edge extension for **Oracle APEX**. It checks the PL/SQL code in the 
   on (as on APEX 26.1), nothing is changed. It can be switched off in the options, which puts the editor back exactly as APEX had it.
 - **A command-line linter** with the same rules, for CI and Git hooks (see below).
 
-> **Status: beta.** Developed and tested on Oracle APEX 26.1. Other APEX / ORDS / Oracle versions and Firefox have not been tried:
+> **Status: beta.** Developed and tested on Oracle APEX 26.1. Other APEX / ORDS / Oracle versions have not been tried:
 > run the SQL script on a test schema first.
 
 ## Installation in 3 steps
@@ -78,8 +78,9 @@ Then, in the options, **Test connection** says "Column completion and the list o
 `select x. from <a table> x` and put the cursor after the dot.
 
 ### 2. The extension
-1. `chrome://extensions` > enable **Developer mode** > **Load unpacked** > select the `extension` folder.
-2. Click **Details** > **Extension options**.
+1. **Chrome / Edge**: `chrome://extensions` > enable **Developer mode** > **Load unpacked** > select the `extension` folder.
+   **Firefox**: `about:debugging` > **This Firefox** > **Load Temporary Add-on** > select `extension/manifest.json` (temporary: it is removed when Firefox closes).
+2. Open the extension's options (Chrome: **Details** > **Extension options**; Firefox: **Manage extension** > **Preferences**).
 
 ### 3. The key
 1. Open your **APEX page** in the browser (the builder, any application).
@@ -214,10 +215,11 @@ Send a key through a private channel, never commit it (a test fails if a key or 
 | Permission refused | Chrome did not grant access to the site |
 
 ## Uninstall
-`unsql/install.sql` (database side), then remove the extension from Chrome.
+`sql/uninstall.sql` (database side), then remove the extension from your browser.
 
 ## Known limitations
-- **Browser**: recent Chrome or Edge (version 111 or later). Not Firefox for now.
+- **Browser**: Chrome or Edge 111 or later, or a recent Firefox (128 or later). Chrome shows a harmless warning, `background.scripts requires manifest version 2 or lower`:
+  that key is there for Firefox, and Chrome ignores it.
 - **Editor**: the builder must use **Monaco** (verified on APEX 26.1). Older APEX versions
   with CodeMirror are not supported.
 - **Page detection**: based on the page address: `resource-handler` for REST handlers, `sql-workshop` for SQL Commands
