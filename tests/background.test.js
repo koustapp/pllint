@@ -11,7 +11,7 @@ const SQL_PAGE = 'https://dev.example.com/ords/r/apex/sql-workshop/sqlcommandpro
 
 // server: { real: 'https://host/ords/rest', blanket: [bases protected as a whole] }
 function worker(store, server) {
-  const state = { calls: [], withAuth: [], store, handlers: {} };
+  const state = { calls: [], withAuth: [], store, handlers: {}, registered: new Set(), updated: [] };
   const ctx = { console, btoa, atob, Date, JSON, Promise, Error, setTimeout, URL,
     importScripts: (f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx),
     chrome: {
@@ -19,8 +19,17 @@ function worker(store, server) {
         get: async (k) => { const r = {}; (Array.isArray(k) ? k : [k]).forEach(x => { if (x in state.store) r[x] = state.store[x]; }); return r; },
         set: async (o) => { Object.assign(state.store, o); } }, onChanged: { addListener() {} } },
       permissions: { contains: async () => true, onAdded: { addListener() {} } },
-      scripting: { registerContentScripts: async () => {}, unregisterContentScripts: async () => {} },
-      runtime: { onMessage: { addListener: (f) => { state.handlers.msg = f; } }, onInstalled: { addListener() {} }, onStartup: { addListener() {} } } },
+      // like Chrome: the same id twice is an error, and nothing happens in a single tick
+      scripting: {
+        registerContentScripts: async (list) => { await Promise.resolve(); for (const c of list) { if (state.registered.has(c.id)) throw new Error("Duplicate script ID '" + c.id + "'"); state.registered.add(c.id); } },
+        unregisterContentScripts: async ({ ids }) => {                  // like Chrome: one unknown id fails the whole call, nothing is removed
+          await Promise.resolve();
+          const missing = ids.find(i => !state.registered.has(i));
+          if (missing) throw new Error("Nonexistent script ID '" + missing + "'");
+          ids.forEach(i => state.registered.delete(i));
+        },
+        updateContentScripts: async (list) => { await Promise.resolve(); for (const c of list) { if (!state.registered.has(c.id)) throw new Error("Nonexistent script ID '" + c.id + "'"); state.updated.push(c.id); } } },
+      runtime: { onMessage: { addListener: (f) => { state.handlers.msg = f; } }, onInstalled: { addListener: (f) => { state.handlers.installed = f; } }, onStartup: { addListener() {} } } },
     fetch: async (url, opt) => {
       const auth = (opt.headers || {}).Authorization;
       state.calls.push(url); if (auth) state.withAuth.push(url);
@@ -36,8 +45,41 @@ function worker(store, server) {
   ctx.globalThis = ctx; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8'), ctx);
   state.send = (m) => new Promise(r => state.handlers.msg(m, {}, r));
+  state.chrome = ctx.chrome;
   return state;
 }
+test('the content scripts are registered once, even when the install, the permission and the key change arrive together', async () => {
+  const w = worker({ key: encodeKey(null, 'ID', 'SEC', 'rest'), server: 'https://dev.example.com/ords/rest' }, SERVER);
+  await Promise.all([w.handlers.installed(), w.handlers.installed(), w.handlers.installed()]);   // would throw "Duplicate script ID" without the queue
+  assert.deepStrictEqual([...w.registered].sort(), ['pllint-main', 'pllint-relay']);
+});
+
+test('only one of the two scripts is already registered (saved copy of an earlier session): both end up registered, no error', async () => {
+  const w = worker({ key: encodeKey(null, 'ID', 'SEC', 'rest'), server: 'https://dev.example.com/ords/rest' }, SERVER);
+  w.registered.add('pllint-main');
+  await w.handlers.installed();
+  assert.deepStrictEqual([...w.registered].sort(), ['pllint-main', 'pllint-relay']);
+  assert.deepStrictEqual(w.updated, [], 'the saved copy was removed first, nothing to take over');
+});
+
+test('another registration error is not mistaken for a duplicate: no update is tried', async () => {
+  const w = worker({ key: encodeKey(null, 'ID', 'SEC', 'rest'), server: 'https://dev.example.com/ords/rest' }, SERVER);
+  w.registered.add('pllint-main');
+  w.chrome.scripting.registerContentScripts = async (list) => { w.registered.add(list[0].id); throw new Error('Invalid match pattern'); };
+  await w.handlers.installed();
+  assert.deepStrictEqual(w.updated, []);
+});
+
+test('the browser brings back its saved copy between the removal and the registration: the script is updated, not an error', async () => {
+  const w = worker({ key: encodeKey(null, 'ID', 'SEC', 'rest'), server: 'https://dev.example.com/ords/rest' }, SERVER);
+  const original = w.chrome.scripting.registerContentScripts;
+  let first = true;
+  w.chrome.scripting.registerContentScripts = async (list) => { if (first) { first = false; w.registered.add('pllint-main'); } return original(list); };
+  await w.handlers.installed();
+  assert.deepStrictEqual([...w.registered].sort(), ['pllint-main', 'pllint-relay']);
+  assert.deepStrictEqual(w.updated, ['pllint-main']);
+});
+
 const SERVER = { real: 'https://dev.example.com/ords/rest', root: 'https://dev.example.com/ords' };
 
 test('SQL Workshop page, key without alias: the address is found by itself (the real case)', async () => {

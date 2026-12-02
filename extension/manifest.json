@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PLLint",
-  "version": "0.15.0",
+  "version": "0.15.2",
   "description": "Catches errors and dangerous DML in the Oracle APEX code editor",
   "minimum_chrome_version": "111",
   "icons": {

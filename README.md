@@ -27,7 +27,8 @@ A Chrome / Edge / Firefox extension for **Oracle APEX**. It checks the PL/SQL co
   names, so only columns are added.
 - **Table names right after `from `**: in the SQL and PL/SQL editors, as soon as you type the space after
   `FROM`, `JOIN`, `INSERT INTO`, `MERGE INTO` or `UPDATE`, PLLint proposes the tables and views of your schema, kept in a cache. (On APEX 26.1 the
-  editor's own list did not answer typed words and had to be opened with `Ctrl+Space`.)
+  editor's own list did not answer typed words and had to be opened with `Ctrl+Space`.) The list also opens again after a **backspace**
+  that brings the cursor back to such a spot (`from |`, `alias.|`).
 - **Suggestions while typing**: in the SQL and PL/SQL editors (never in strings, comments, or JavaScript / CSS / HTML editors), if APEX's
   editor has Monaco's "quick suggestions" off, PLLint turns them on so that the list opens by itself as you type. If APEX already has them
   on (as on APEX 26.1), nothing is changed. It can be switched off in the options, which puts the editor back exactly as APEX had it.

@@ -72,6 +72,33 @@ function syncSuggestOptions(editor) {
   } catch (e) { console.log("PLLint: could not set the editor's suggestion option", e); }
 }
 
+// Monaco opens the list when a character is TYPED, never when one is deleted: after a backspace the list stays closed. When the text left
+// before the cursor is where a table name or an "alias." column is expected, ask for the list again, as an AUTOMATIC request
+// ({ auto: true }: a manual one that finds nothing freezes on "No suggestions", see the tests). Only for a plain deletion by the user.
+const REOPEN_DELAY = 120;
+function reopenAfterDelete(editor, e) {
+  clearTimeout(editor.__pllintReopen);
+  try {
+    const changes = e && e.changes;
+    if (!changes || !changes.length || e.isUndoing || e.isRedoing || e.isFlush) return;
+    if (!changes.every(c => c.text === '' && c.rangeLength > 0)) return;
+    if (!CONFIG.suggest.whileTyping || !editor.trigger) return;
+    editor.__pllintReopen = setTimeout(() => {
+      try {
+        const model = editor.getModel();
+        if (!model || !isAlive(editor) || !isCheckedEditor(editor) || (editor.hasTextFocus && !editor.hasTextFocus())) return;
+        const position = editor.getPosition();
+        const offset = model.getOffsetAt(position);
+        const before = model.getValueInRange({ startLineNumber: 1, startColumn: 1, endLineNumber: position.lineNumber, endColumn: position.column });
+        const word = model.getWordUntilPosition(position).word || '';
+        if (completionContext(model.getValue(), offset) || wantsTableList(before.slice(0, before.length - word.length))) {
+          editor.trigger('pllint', 'editor.action.triggerSuggest', { auto: true });
+        }
+      } catch (err) { console.log("PLLint: could not reopen the suggestions", err); }
+    }, REOPEN_DELAY);
+  } catch (err) { console.log("PLLint: could not reopen the suggestions", err); }
+}
+
 // Editors can appear at any time (Page Designer creates them on demand): keep looking, forget the ones that are gone
 let createListener = false;
 function discoverEditors() {
@@ -199,10 +226,11 @@ function attach(editor) {
   if (editor.onDidChangeModel) editor.onDidChangeModel(() => { state.running = true; analyze(); });
 
   let timer;
-  editor.onDidChangeModelContent(() => {
+  editor.onDidChangeModelContent((e) => {
     state.running = true;                 // an analysis will follow: do not let the save through yet
     clearTimeout(timer);
     timer = setTimeout(analyze, 500);
+    reopenAfterDelete(editor, e);
   });
 
   analyze();

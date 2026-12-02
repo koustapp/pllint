@@ -144,29 +144,47 @@ async function tablesStatus() {
 
 // The extension is only active on the key's site, and only if the user granted
 // the permission (requested in the options page).
+// One id at a time: unregistering a list fails as a whole when one of its ids is unknown, and the other would stay registered.
 async function deactivate() {
-  try { await chrome.scripting.unregisterContentScripts({ ids: SCRIPT_IDS }); } catch (e) { /* nothing registered */ }
+  for (const id of SCRIPT_IDS) {
+    try { await chrome.scripting.unregisterContentScripts({ ids: [id] }); } catch (e) { /* not registered */ }
+  }
 }
 
 async function activate(pattern) {
   await deactivate();
-  await chrome.scripting.registerContentScripts([
+  const scripts = [
     { id: 'pllint-main', matches: [pattern], js: ['rules.js', 'page.js'],
       world: 'MAIN', allFrames: true, runAt: 'document_idle', persistAcrossSessions: true },
     { id: 'pllint-relay', matches: [pattern], js: ['content.js'],
       world: 'ISOLATED', allFrames: true, runAt: 'document_idle', persistAcrossSessions: true }
-  ]);
+  ];
+  for (const script of scripts) {
+    try { await chrome.scripting.registerContentScripts([script]); }
+    catch (e) {
+      if (!/Duplicate/i.test(e.message)) throw e;
+      await chrome.scripting.updateContentScripts([script]);          // the browser brought back its saved copy in between: take it over
+    }
+  }
 }
 
-async function synchronize() {
+async function synchronizeNow() {
   try {
     let k = null;
-    try { k = await readConfig(); } catch (e) { return deactivate(); }   // no key / no address: inactive
+    try { k = await readConfig(); } catch (e) { return await deactivate(); }   // no key / no address: inactive
     const allowed = await chrome.permissions.contains({ origins: [k.pattern] });
-    return allowed ? activate(k.pattern) : deactivate();
+    await (allowed ? activate(k.pattern) : deactivate());
   } catch (e) {
     console.log("PLLint: synchronization failed", e);
   }
+}
+
+// One at a time: the install, the permission and the key change can arrive together, and two registrations of the same ids at once fail
+// with "Duplicate script ID".
+let synchronizing = Promise.resolve();
+function synchronize() {
+  synchronizing = synchronizing.then(synchronizeNow);
+  return synchronizing;
 }
 
 chrome.runtime.onInstalled.addListener(synchronize);

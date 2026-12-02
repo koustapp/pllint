@@ -128,8 +128,9 @@ function makePage(opts = {}) {
         options: { quickSuggestions: { ...quick } }, updates: [], triggers: [], focused: true,    // what APEX configured: the list only on Ctrl+Space
         getPosition() { const lines = this.model.value.split('\n'); return { lineNumber: lines.length, column: lines[lines.length - 1].length + 1 }; },
         hasTextFocus() { return this.focused; },
-        trigger: noTrigger ? undefined : function (source, id) { this.triggers.push({ source, id }); },
+        trigger: noTrigger ? undefined : function (source, id, args) { this.triggers.push({ source, id, args }); },
         type(text) { this.model.value += text; this.model.version++; this.fire({ changes: [{ text, range: {}, rangeLength: 0 }] }); },
+        backspace(n = 1, extra = {}) { this.model.value = this.model.value.slice(0, -n); this.model.version++; this.fire({ changes: [{ text: '', range: {}, rangeLength: n }], ...extra }); },
         fire(e) { contentL.forEach(f => f(e)); },
         getOption(id) { return this.options.quickSuggestions; },
         updateOptions: noUpdate ? undefined : function (opts) {
@@ -594,6 +595,48 @@ test('no manual list request: typing "from ", "join ", "insert into ", "update "
     typeText(ed, code); await sleep(80);
     assert.strictEqual(ed.triggers.length, 0, JSON.stringify(code));
   }
+}));
+
+test('backspace: the list is asked for again (AUTOMATIC request) where a table or an alias column is expected, and nowhere else', () => withPage({}, async (p) => {
+  const reopened = async (code, n, extra) => {
+    const ed = p.editor(code, { language: 'sql' }); await sleep(30);
+    ed.backspace(n, extra); await sleep(200);
+    return ed.triggers;
+  };
+  const AUTO = [{ source: 'pllint', id: 'editor.action.triggerSuggest', args: { auto: true } }];
+  const seen = (t) => plain(t.map(x => ({ source: x.source, id: x.id, args: x.args })));
+  assert.deepStrictEqual(seen(await reopened('select * from c', 1)), AUTO, 'back to "from |"');
+  assert.deepStrictEqual(seen(await reopened('select * from t a join cu', 2)), AUTO, 'back to "join |"');
+  assert.deepStrictEqual(seen(await reopened('select * from t a where a.na', 1)), AUTO, 'a.n|');
+  assert.deepStrictEqual(seen(await reopened('select * from t a where a.x', 1)), AUTO, 'a.|');
+  assert.strictEqual((await reopened('select * from t where b', 1)).length, 0, 'plain word, nothing to offer');
+  assert.strictEqual((await reopened('select * fro', 1)).length, 0);
+  assert.strictEqual((await reopened('select * from c', 1, { isUndoing: true })).length, 0, 'undo');
+  assert.strictEqual((await reopened('select * from c', 1, { isRedoing: true })).length, 0, 'redo');
+  assert.strictEqual((await reopened("select 'a from c", 1)).length, 0, 'inside a string');
+}));
+
+test('backspace: nothing when the setting is off, the editor has no focus or is not SQL, or when something is typed right after', () => withPage({}, async (p) => {
+  const ed = p.editor('select * from c', { language: 'sql' }); await sleep(30);
+  ed.focused = false; ed.backspace(1); await sleep(200);
+  assert.strictEqual(ed.triggers.length, 0, 'no focus');
+  ed.focused = true; ed.backspace(1); ed.type('x'); await sleep(200);
+  assert.strictEqual(ed.triggers.length, 0, 'typed right after: the timer is cancelled');
+  ed.type(' '); await sleep(200);
+  assert.strictEqual(ed.triggers.length, 0, 'typing never reopens the list by itself');
+  const rep = p.editor('select * from ', { language: 'sql' }); await sleep(30);
+  rep.fire({ changes: [{ text: 'x', range: {}, rangeLength: 3 }] }); await sleep(200);
+  assert.strictEqual(rep.triggers.length, 0, 'a replacement is not a deletion');
+  p.config({ suggest: { whileTyping: false } });
+  const off = p.editor('select * from c', { language: 'sql' }); await sleep(30);
+  off.backspace(1); await sleep(200);
+  assert.strictEqual(off.triggers.length, 0, 'setting switched off');
+  p.config({ suggest: { whileTyping: true } });
+  const js = p.editor('from c', { language: 'javascript' }); await sleep(30);
+  js.backspace(1); await sleep(200);
+  assert.strictEqual(js.triggers.length, 0, 'not an SQL editor');
+  const none = p.editor('select * from c', { language: 'sql', noTrigger: true }); await sleep(30);
+  none.backspace(1); await sleep(200);
 }));
 
 test('no manual list request, whatever the setting or the language', () => withPage({}, async (p) => {
